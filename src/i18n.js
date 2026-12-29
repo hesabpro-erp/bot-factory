@@ -427,6 +427,7 @@ export const DICT = {
   "بوتات غير محدودة": "Unlimited bots",
   "آخر": "Last",
   "آخر 14 يوم": "Last 14 days",
+  "كل الحقوق محفوظة.": "All rights reserved.",
   "محادثة في الفترة": "conversations in the period",
   "محادثات": "Conversations",
   "آخر المحادثات": "Recent conversations",

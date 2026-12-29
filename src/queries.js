@@ -191,11 +191,25 @@ export function createBot(d) {
 }
 
 export function deleteBot(id) {
-  run('DELETE FROM messages WHERE conversation_id IN (SELECT id FROM conversations WHERE bot_id = ?)', id);
-  run('DELETE FROM conversations WHERE bot_id = ?', id);
-  run('DELETE FROM flows WHERE bot_id = ?', id);
-  run('DELETE FROM bots WHERE id = ?', id);
-  return { ok: true };
+  const bot = one('SELECT * FROM bots WHERE id = ?', id);
+  if (!bot) return { error: 'البوت غير موجود' };
+  const conversations = one('SELECT count(*) AS n FROM conversations WHERE bot_id = ?', id).n;
+  const knowledge = one('SELECT count(*) AS n FROM knowledge WHERE bot_id = ?', id).n;
+  const flows = one('SELECT count(*) AS n FROM flows WHERE bot_id = ?', id).n;
+  if (conversations) {
+    const parts = [`${conversations} محادثة`];
+    if (knowledge) parts.push(`${knowledge} مقال معرفة`);
+    if (flows) parts.push(`${flows} مسار`);
+    return { error: `البوت «${bot.name}» عليه ${parts.join(' و')} مسجلة، أوقفه بدل حذفه` };
+  }
+  try {
+    run('DELETE FROM knowledge WHERE bot_id = ?', id);
+    run('DELETE FROM flows WHERE bot_id = ?', id);
+    run('DELETE FROM bots WHERE id = ?', id);
+    return { ok: true, name: bot.name };
+  } catch (e) {
+    return { error: `مش قادر أحذف «${bot.name}» لأنه مرتبط بسجلات تانية، أوقفه بدل حذفه` };
+  }
 }
 
 export function deleteUser(id) {

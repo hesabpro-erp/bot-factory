@@ -26,7 +26,7 @@ export function seed() {
 
   setSetting('brand_name', 'Bot Factory');
   setSetting('support_phone', '0100 662 4488');
-  setSetting('footer_note', 'بيانات تجريبية للعرض.');
+  setSetting('footer_note', 'كل الحقوق محفوظة.');
   setSetting('model', 'BF-Arabic-1');
   setSetting('tone', 'ودود ومختصر');
   setSetting('fallback', 'تحويل لموظف');

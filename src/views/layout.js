@@ -145,7 +145,7 @@ export function publicFooter() {
       <ul><li>دليل الاستخدام</li><li>الأسئلة الشائعة</li><li>سياسة الإلغاء</li></ul>
     </div>
   </div>
-  <div class="note">© 2026 ${esc(brand)} · ${esc(getSetting('footer_note', 'كل الحقوق محفوظة.'))}</div>
+  <div class="note">© 2026 ${esc(brand)} · كل الحقوق محفوظة.</div>
 </footer>`;
 }
 

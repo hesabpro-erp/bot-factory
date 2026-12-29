@@ -1,5 +1,5 @@
-import { all, one } from './db.js';
-import { isoDate, arWeekday, money, num } from './format.js';
+import { all, one, run } from './db.js';
+import { isoDate, arWeekday, money, num, todayIso } from './format.js';
 
 export function kpis() {
   const total = one('SELECT count(*) AS n FROM conversations').n;
@@ -156,3 +156,53 @@ export function clientPortal(clientId) {
 }
 
 export { arWeekday, money, num };
+
+// ---------------------------------------------------------------- CRUD
+export function formOptions() {
+  return {
+    clients: all('SELECT id, company FROM clients ORDER BY company'),
+    agents: all('SELECT id, name FROM agents ORDER BY name'),
+    purposes: ['متجر إلكتروني', 'حجز مواعيد', 'دعم فني', 'استفسارات الشحن', 'تسجيل شكاوى', 'خدمة عملاء'],
+    channels: ['واتساب', 'تليجرام', 'ماسنجر', 'إنستجرام', 'الموقع'],
+    statuses: ['يعمل', 'متوقف', 'قيد المراجعة'],
+    languages: ['العربية', 'English'],
+    photos: ['/img/bot-store.jpg', '/img/bot-booking.jpg', '/img/bot-support.jpg', '/img/bot-shipping.jpg', '/img/bot-complaints.jpg', '/img/bot-restaurant.jpg', '/img/bot-pharmacy.jpg', '/img/hero-bot.jpg'],
+  };
+}
+
+export function createBot(d) {
+  const seq = one('SELECT count(*) AS n FROM bots').n;
+  const photo = d.photo || `/img/${['bot-store', 'bot-booking', 'bot-support', 'bot-shipping', 'bot-complaints', 'bot-restaurant', 'bot-pharmacy', 'hero-bot'][seq % 8]}.jpg`;
+  run(
+    `INSERT INTO bots (name, purpose, channel, status, client_id, agent_id, conversations, resolved_pct, response_sec, photo, language, created_at, note)
+     VALUES (?, ?, ?, ?, ?, ?, 0, 0, 0, ?, ?, ?, ?)`,
+    d.name,
+    d.purpose,
+    d.channel,
+    d.status,
+    d.client_id,
+    d.agent_id,
+    photo,
+    d.language || 'العربية',
+    todayIso(),
+    d.note || ''
+  );
+  return one('SELECT * FROM bots WHERE name = ? ORDER BY id DESC LIMIT 1', d.name);
+}
+
+export function deleteBot(id) {
+  run('DELETE FROM messages WHERE conversation_id IN (SELECT id FROM conversations WHERE bot_id = ?)', id);
+  run('DELETE FROM conversations WHERE bot_id = ?', id);
+  run('DELETE FROM flows WHERE bot_id = ?', id);
+  run('DELETE FROM bots WHERE id = ?', id);
+  return { ok: true };
+}
+
+export function deleteUser(id) {
+  run('DELETE FROM users WHERE id = ?', id);
+  return { ok: true };
+}
+
+export function countAdmins() {
+  return one("SELECT count(*) AS n FROM users WHERE role = 'admin'").n;
+}

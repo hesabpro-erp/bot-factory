@@ -78,9 +78,12 @@ export function dashboardPage({ user, kpis, series, featured, recent, flash }) {
   return adminShell({ user, title: 'لوحة التحكم', active: '/app', content, flash });
 }
 
-export function builderPage({ user, bots, stats, selected, flows, flash }) {
+export function builderPage({ user, bots, stats, selected, flows, flash, error = '' }) {
   const b = selected;
   const content = `
+  <div class="page-actions">
+    <a class="btn btn-sm" href="/app/builder/new">${icon('plus', 16)} إضافة بوت</a>
+  </div>
   <div class="kpi-grid four">
     ${kpi('بوتات', num(stats.total), `${num(stats.live)} شغال`)}
     ${kpi('محادثات', num(stats.conversations), 'على كل البوتات')}
@@ -99,6 +102,7 @@ export function builderPage({ user, bots, stats, selected, flows, flash }) {
           <img src="${esc(x.photo)}" alt="" loading="lazy" />
           <span class="bi-main"><strong>${esc(x.name)}</strong><span class="muted small">${esc(x.channel)} · ${esc(x.client_name)}</span></span>
           ${chip(x.status)}
+          <button class="icon-btn danger bot-del" type="button" data-delete="/app/builder/${x.id}/delete" data-name="${esc(x.name)}" title="حذف البوت">${icon('trash', 15)}</button>
         </a>`
           )
           .join('')}
@@ -132,7 +136,7 @@ export function builderPage({ user, bots, stats, selected, flows, flash }) {
     </div>
   </div>`;
 
-  return adminShell({ user, title: 'باني البوت', active: '/app/builder', content, flash });
+  return adminShell({ user, title: 'باني البوت', active: '/app/builder', content, flash, error });
 }
 
 export function knowledgePage({ user, rows, stats, kind, q, flash }) {
@@ -161,7 +165,7 @@ export function knowledgePage({ user, rows, stats, kind, q, flash }) {
               <td class="cell-strong">${esc(r.title)}</td>
               <td class="cell-muted">${esc(r.kind)}</td>
               <td>${esc(r.bot_name)}</td>
-              <td class="cell-muted">${esc(r.content.slice(0, 70))}…</td>
+              <td class="cell-muted"><span class="clamp">${esc(r.content)}</span></td>
               <td>${esc(num(r.hits))}</td>
               <td class="cell-muted">${esc(arDate(r.updated_at))}</td>
               <td>${chip(r.status)}</td>
@@ -436,34 +440,86 @@ export function billingPage({ user, rows, stats, kpis, flash }) {
   return adminShell({ user, title: 'الفواتير', active: '/app/billing', content, flash });
 }
 
-export function adminPage({ user, settings, users, flash }) {
+function roleLabel(role) {
+  return role === 'admin' ? 'مدير' : role === 'agent' ? 'مندوب' : 'عميل';
+}
+
+export function adminPage({ user, settings, users, flash, error = '' }) {
   const content = `
   <div class="grid-2">
     <div class="card">
       <div class="card-head"><h3>إعدادات المنصة</h3></div>
       <form class="form-stack" method="post" action="/app/admin">
         <label>اسم المنصة<input name="brand_name" value="${esc(settings.brand_name)}" /></label>
-        <label>رقم الدعم<input name="support_phone" value="${esc(settings.support_phone)}" /></label>
+        <label>رقم الدعم<input name="support_phone" value="${esc(settings.support_phone)}" dir="ltr" /></label>
         <button class="btn" type="submit">حفظ الإعدادات</button>
       </form>
     </div>
     <div class="card">
-      <div class="card-head"><h3>حسابات الدخول</h3></div>
-      <div class="table-wrap">
-        <table class="data">
-          <thead><tr><th>الاسم</th><th>البريد</th><th>الدور</th></tr></thead>
-          <tbody>
-            ${users
-              .map(
-                (u) => `<tr><td class="cell-strong">${esc(u.name)}</td><td class="cell-muted">${esc(u.email)}</td><td>${esc(u.job_title)}</td></tr>`
-              )
-              .join('')}
-          </tbody>
-        </table>
-      </div>
-      <p class="muted small" style="margin-top:12px">حسابات التجربة: admin@botfactory.app · agent@botfactory.app · client@botfactory.app</p>
+      <div class="card-head"><h3>إضافة حساب</h3><span class="muted">يدخل النظام فوراً</span></div>
+      <form class="form-stack" method="post" action="/app/admin/users">
+        <label>الاسم<input name="name" required placeholder="اسم الموظف" /></label>
+        <label>البريد الإلكتروني<input name="email" type="email" required dir="ltr" placeholder="name@botfactory.app" /></label>
+        <label>كلمة المرور<input name="password" type="password" required minlength="6" autocomplete="new-password" /></label>
+        <div class="form-row">
+          <label>الدور<select name="role"><option value="admin">مدير</option><option value="agent">مندوب</option><option value="client">عميل</option></select></label>
+          <label>المسمى الوظيفي<input name="job_title" placeholder="موظف دعم" /></label>
+        </div>
+        <button class="btn" type="submit">إضافة الحساب</button>
+      </form>
     </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h3>حسابات الدخول</h3><span class="muted">${esc(num(users.length))} حساب</span></div>
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th>الاسم</th><th>البريد</th><th>الدور</th><th></th></tr></thead>
+        <tbody>
+          ${users
+            .map(
+              (u) => `<tr>
+            <td class="cell-strong">${esc(u.name)}</td>
+            <td class="cell-muted" dir="ltr">${esc(u.email)}</td>
+            <td>${chip(roleLabel(u.role))} <span class="cell-muted">${esc(u.job_title)}</span></td>
+            <td class="cell-actions">${
+              u.id === user.id
+                ? '<span class="cell-muted small">أنت</span>'
+                : `<button class="icon-btn danger" type="button" data-delete="/app/admin/users/${u.id}/delete" data-name="${esc(u.name)}" title="حذف الحساب">${icon('trash', 16)}</button>`
+            }</td>
+          </tr>`
+            )
+            .join('')}
+        </tbody>
+      </table>
+    </div>
+    <p class="muted small" style="margin-top:12px">لا يمكن حذف الحساب المسجل به الآن، ولا آخر مدير في النظام.</p>
   </div>`;
 
-  return adminShell({ user, title: 'الإدارة', active: '/app/admin', content, flash });
+  return adminShell({ user, title: 'الإدارة', active: '/app/admin', content, flash, error });
+}
+
+export function botFormPage({ user, opts, values = {}, error = '' }) {
+  const v = (k, d = '') => esc(values[k] ?? d);
+  const content = `
+  <div class="card">
+    <div class="card-head"><h3>بوت جديد</h3><a class="muted" href="/app/builder">رجوع للقائمة</a></div>
+    ${error ? `<div class="alert alert-error">${esc(error)}</div>` : ''}
+    <form class="form-grid" method="post" action="/app/builder">
+      <label class="span2">اسم البوت<input name="name" required value="${v('name')}" placeholder="بوت المتجر" /></label>
+      <label>الغرض<select name="purpose">${opts.purposes.map((k) => `<option value="${esc(k)}"${values.purpose === k ? ' selected' : ''}>${esc(k)}</option>`).join('')}</select></label>
+      <label>القناة<select name="channel">${opts.channels.map((k) => `<option value="${esc(k)}"${values.channel === k ? ' selected' : ''}>${esc(k)}</option>`).join('')}</select></label>
+      <label>العميل<select name="client_id" required>${opts.clients.map((c) => `<option value="${c.id}"${String(values.client_id) === String(c.id) ? ' selected' : ''}>${esc(c.company)}</option>`).join('')}</select></label>
+      <label>الموظف المسؤول<select name="agent_id" required>${opts.agents.map((a) => `<option value="${a.id}"${String(values.agent_id) === String(a.id) ? ' selected' : ''}>${esc(a.name)}</option>`).join('')}</select></label>
+      <label>الحالة<select name="status">${opts.statuses.map((k) => `<option value="${esc(k)}"${values.status === k ? ' selected' : ''}>${esc(k)}</option>`).join('')}</select></label>
+      <label>اللغة الأساسية<select name="language">${opts.languages.map((k) => `<option value="${esc(k)}"${values.language === k ? ' selected' : ''}>${esc(k)}</option>`).join('')}</select></label>
+      <label class="span2">صورة البوت<select name="photo">${opts.photos.map((k) => `<option value="${esc(k)}"${values.photo === k ? ' selected' : ''}>${esc(k.split('/').pop())}</option>`).join('')}</select></label>
+      <label class="span2">ملاحظات<textarea name="note" rows="3">${v('note')}</textarea></label>
+      <div class="form-actions span2">
+        <a class="btn btn-outline" href="/app/builder">إلغاء</a>
+        <button class="btn" type="submit">حفظ البوت</button>
+      </div>
+    </form>
+  </div>`;
+  return adminShell({ user, title: 'بوت جديد', active: '/app/builder', content });
 }

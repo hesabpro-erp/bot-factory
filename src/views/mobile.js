@@ -1,4 +1,4 @@
-import { doc, esc, icon } from './layout.js';
+import { doc, esc, icon, brandMark, langSwitch } from './layout.js';
 import { money, num, arClock, arDate } from '../format.js';
 
 function shell({ title, subtitle, body, tabs, user }) {
@@ -9,8 +9,8 @@ function shell({ title, subtitle, body, tabs, user }) {
   <div class="device">
     <div class="device-screen">
       <header class="m-head">
-        <div class="t">Bot Factory</div>
-        <div class="s">${esc(subtitle)}</div>
+        <div class="m-brand">${brandMark(30, { tone: 'light' })}<span class="t">Bot Factory</span></div>
+        <div class="m-head-row"><div class="s">${esc(subtitle)}</div>${langSwitch({ tone: 'light', compact: true })}</div>
       </header>
       <div class="m-body">${body}</div>
       <nav class="m-tabs">

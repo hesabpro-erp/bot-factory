@@ -4,7 +4,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { one, all, run, isSeeded, getSetting, setSetting } from './src/db.js';
 import { seed } from './src/seed.js';
-import { verifyPassword, signSession, readSession } from './src/auth.js';
+import { verifyPassword, signSession, readSession, hashPassword } from './src/auth.js';
+import { setLang, langFromRequest, setPath, langCookie } from './src/i18n.js';
 import * as q from './src/queries.js';
 import { landingPage } from './src/views/landing.js';
 import { loginPage } from './src/views/login.js';
@@ -47,8 +48,22 @@ function readBody(req) {
   });
 }
 
-const redirect = (res, loc, headers = {}) => { res.writeHead(302, { Location: loc, ...headers }); res.end(); };
-const sendHtml = (res, html, status = 200) => { res.writeHead(status, { 'Content-Type': 'text/html; charset=utf-8' }); res.end(html); };
+let langCookieHeader = null;
+
+const redirect = (res, loc, headers = {}) => {
+  const extra = langCookieHeader ? { 'Set-Cookie': langCookieHeader } : {};
+  const merged = { ...extra, ...headers };
+  if (extra['Set-Cookie'] && headers['Set-Cookie']) merged['Set-Cookie'] = [extra['Set-Cookie'], headers['Set-Cookie']];
+  res.writeHead(302, { Location: loc, ...merged });
+  res.end();
+};
+
+const sendHtml = (res, html, status = 200) => {
+  const headers = { 'Content-Type': 'text/html; charset=utf-8' };
+  if (langCookieHeader) headers['Set-Cookie'] = langCookieHeader;
+  res.writeHead(status, headers);
+  res.end(html);
+};
 
 function serveStatic(req, res, pathname) {
   const file = path.join(PUBLIC_DIR, pathname.replace(/^\/+/, ''));
@@ -86,6 +101,13 @@ const server = http.createServer(async (req, res) => {
   const pathname = decodeURIComponent(url.pathname);
   const msg = url.searchParams.get('msg') || '';
   const err = url.searchParams.get('err') || '';
+
+  const lang = setLang(langFromRequest(req, url));
+  langCookieHeader = url.searchParams.has('lang') ? langCookie(lang) : null;
+  const cleanParams = new URLSearchParams(url.search);
+  cleanParams.delete('lang');
+  const qs = cleanParams.toString();
+  setPath(pathname + (qs ? `?${qs}` : ''));
 
   if (pathname === '/api/health') {
     res.writeHead(200, { 'Content-Type': 'application/json' });
@@ -141,6 +163,72 @@ const server = http.createServer(async (req, res) => {
       if (!user) return redirect(res, `/login?next=${encodeURIComponent(pathname)}`);
       if (user.role !== 'admin') return redirect(res, homeFor(user));
 
+      const botDel = pathname.match(/^\/app\/builder\/(\d+)\/delete$/);
+      if (botDel && req.method === 'POST') {
+        q.deleteBot(Number(botDel[1]));
+        return redirect(res, '/app/builder?msg=' + encodeURIComponent('تم حذف البوت'));
+      }
+
+      if (pathname === '/app/builder/new' && req.method === 'GET') {
+        sendHtml(res, admin.botFormPage({ user, opts: q.formOptions(), values: {} }));
+        return;
+      }
+
+      if (pathname === '/app/builder' && req.method === 'POST') {
+        const body = await readBody(req);
+        const values = Object.fromEntries(body.entries());
+        const opts = q.formOptions();
+        if (!String(values.name || '').trim() || !values.client_id) {
+          return sendHtml(res, admin.botFormPage({ user, opts, values, error: 'اسم البوت والعميل مطلوبين' }), 400);
+        }
+        q.createBot({
+          name: String(values.name).trim(),
+          purpose: values.purpose || opts.purposes[0],
+          channel: values.channel || opts.channels[0],
+          status: values.status || 'يعمل',
+          client_id: Number(values.client_id),
+          agent_id: Number(values.agent_id || (opts.agents[0] || {}).id || 1),
+          language: values.language || 'العربية',
+          photo: values.photo || '',
+          note: String(values.note || '').trim(),
+        });
+        return redirect(res, '/app/builder?msg=' + encodeURIComponent('تمت إضافة البوت'));
+      }
+
+      if (pathname === '/app/admin/users' && req.method === 'POST') {
+        const body = await readBody(req);
+        const name = String(body.get('name') || '').trim();
+        const email = String(body.get('email') || '').trim().toLowerCase();
+        const password = String(body.get('password') || '');
+        const role = ['admin', 'agent', 'client'].includes(String(body.get('role'))) ? String(body.get('role')) : 'agent';
+        const jobTitle = String(body.get('job_title') || '').trim() || (role === 'admin' ? 'مدير النظام' : role === 'agent' ? 'موظف دعم' : 'عميل');
+        let problem = '';
+        if (!name || !email) problem = 'الاسم والبريد الإلكتروني مطلوبين';
+        else if (password.length < 6) problem = 'كلمة المرور لازم 6 حروف على الأقل';
+        else if (one('SELECT id FROM users WHERE lower(email) = ?', email)) problem = 'البريد مستخدم بالفعل';
+        if (problem) {
+          return sendHtml(res, admin.adminPage({ user, settings: settings(), users: all('SELECT * FROM users ORDER BY id'), error: problem }), 400);
+        }
+        run(
+          "INSERT INTO users (name, email, password_hash, role, job_title, phone, photo, agent_id, client_id) VALUES (?, ?, ?, ?, ?, '', '', NULL, NULL)",
+          name, email, hashPassword(password), role, jobTitle
+        );
+        return redirect(res, '/app/admin?msg=' + encodeURIComponent('تمت إضافة الحساب'));
+      }
+
+      const userDel = pathname.match(/^\/app\/admin\/users\/(\d+)\/delete$/);
+      if (userDel && req.method === 'POST') {
+        const targetId = Number(userDel[1]);
+        const target = one('SELECT * FROM users WHERE id = ?', targetId);
+        let problem = '';
+        if (!target) problem = 'الحساب غير موجود';
+        else if (target.id === user.id) problem = 'لا يمكنك حذف حسابك الحالي';
+        else if (target.role === 'admin' && q.countAdmins() <= 1) problem = 'لا يمكن حذف آخر مدير في النظام';
+        if (problem) return redirect(res, '/app/admin?err=' + encodeURIComponent(problem));
+        q.deleteUser(targetId);
+        return redirect(res, '/app/admin?msg=' + encodeURIComponent('تم حذف الحساب'));
+      }
+
       if (pathname === '/app') {
         sendHtml(res, admin.dashboardPage({
           user, kpis: q.kpis(), series: q.dailySeries(14), featured: q.featuredBots(4),
@@ -154,7 +242,7 @@ const server = http.createServer(async (req, res) => {
         const list = q.bots();
         const selected = id ? list.find((b) => b.id === id) : list[0];
         const flows = selected ? all('SELECT * FROM flows WHERE bot_id = ? ORDER BY runs DESC LIMIT 5', selected.id) : [];
-        sendHtml(res, admin.builderPage({ user, bots: list, stats: q.botStats(), selected, flows, flash: msg }));
+        sendHtml(res, admin.builderPage({ user, bots: list, stats: q.botStats(), selected, flows, flash: msg, error: err }));
         return;
       }
 
@@ -222,7 +310,7 @@ const server = http.createServer(async (req, res) => {
       }
 
       if (pathname === '/app/admin' && req.method === 'GET') {
-        sendHtml(res, admin.adminPage({ user, settings: settings(), users: all('SELECT * FROM users ORDER BY id'), flash: msg }));
+        sendHtml(res, admin.adminPage({ user, settings: settings(), users: all('SELECT * FROM users ORDER BY id'), flash: msg, error: err }));
         return;
       }
 

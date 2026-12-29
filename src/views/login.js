@@ -1,4 +1,4 @@
-import { doc, esc, globeIcon } from './layout.js';
+import { doc, esc, brandLockup, langSwitch, icon } from './layout.js';
 import { num } from '../format.js';
 
 const DEMO = [
@@ -10,7 +10,7 @@ const DEMO = [
 export function loginPage({ error = '', kpis, next = '' }) {
   const body = `<div class="auth-wrap">
   <section class="auth-side has-photo">
-    <div class="brand" style="color:#fff;margin:0;font-size:24px">Bot Factory</div>
+    <div class="auth-brand">${brandLockup({ size: 36, tone: 'light' })}</div>
     <h2>بوت يرد على عملائك<br />24 ساعة</h2>
     <p>منصة بناء بوتات محادثة على الكمبيوتر والموبايل، بالعربي والإنجليزي.</p>
     <div class="stats">
@@ -18,9 +18,13 @@ export function loginPage({ error = '', kpis, next = '' }) {
       <div><b>${esc(num(kpis.resolvedPct))}%</b><span>حل تلقائي</span></div>
       <div><b>${esc(num(kpis.responseSec))} ث</b><span>وقت الرد</span></div>
     </div>
-    <p style="font-size:13px;opacity:.85">${esc(num(kpis.bots))} بوت · ${esc(num(kpis.handoffs))} تحويل لموظف</p>
+    <p class="auth-side-note">${esc(num(kpis.bots))} بوت · ${esc(num(kpis.handoffs))} تحويل لموظف</p>
   </section>
   <section class="auth-main">
+    <div class="auth-top">
+      <a class="auth-home" href="/">${icon('arrowLeft', 15)} رجوع للصفحة الرئيسية</a>
+      ${langSwitch()}
+    </div>
     <div class="auth-card">
       <h1>تسجيل الدخول</h1>
       <p class="sub">ادخل بحسابك للوصول للوحة التحكم أو تطبيق الموبايل.</p>
@@ -41,12 +45,11 @@ export function loginPage({ error = '', kpis, next = '' }) {
         <h4>حسابات التجربة — اضغط لتعبئة البيانات</h4>
         ${DEMO.map(
           (d) => `<button class="demo-btn" type="button" data-email="${esc(d.email)}" data-pass="${esc(d.password)}">
-          <span><b>${esc(d.role)}</b> · ${esc(d.name)}<br /><span style="font-size:12px;color:#64748b">${esc(d.note)}</span></span>
+          <span><b>${esc(d.role)}</b> · ${esc(d.name)}<br /><span class="demo-note">${esc(d.note)}</span></span>
           <small>${esc(d.email)}</small>
         </button>`
         ).join('\n        ')}
       </div>
-      <p style="margin-top:14px;font-size:13px;color:#64748b;text-align:center"><a href="/" style="color:#7c3aed">← رجوع للصفحة الرئيسية</a></p>
     </div>
   </section>
 </div>
@@ -62,7 +65,7 @@ export function loginPage({ error = '', kpis, next = '' }) {
 
   return doc({
     title: 'تسجيل الدخول · Bot Factory',
-    description: 'دخول Bot Factory بحساب مديرة النظام أو المندوب أو العميل.',
+    description: 'دخول Bot Factory بحساب مديرة المنصة أو موظف الدعم أو صاحبة المتجر.',
     body,
   });
 }

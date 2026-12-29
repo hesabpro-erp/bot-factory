@@ -2,7 +2,7 @@ import { doc, publicNav, publicFooter, esc, icon } from './layout.js';
 import { num, arDayMonth } from '../format.js';
 
 export function landingPage({ kpis, series, featured, channels }) {
-  const body = `${publicNav({ active: 'الرئيسية' })}
+  const body = `${publicNav({ active: 'home' })}
 <main id="top">
   <section class="hero">
     <div class="hero-inner">
@@ -10,7 +10,7 @@ export function landingPage({ kpis, series, featured, channels }) {
         <h1>بوت يرد على عملائك<br />24 ساعة</h1>
         <p>نظام سهل وسريع على الكمبيوتر والموبايل، بالعربي والإنجليزي.</p>
         <div class="hero-actions">
-          <a class="btn btn-cta" href="/login">جرّب دلوقتي</a>
+          <a class="btn btn-cta" href="/login">دخول</a>
           <a class="btn btn-ghost" href="#bots">شاهد العرض</a>
         </div>
       </div>
@@ -128,40 +128,16 @@ export function landingPage({ kpis, series, featured, channels }) {
     </div>
   </section>
 
-  <section class="section" id="pricing" style="padding-top:0">
-    <div class="section-head">
-      <h2>أسعار على قد حجم المحادثات</h2>
-      <p>ابدأ مجانًا 14 يوم، وبعدها اختار الباقة اللي على قد شغلك.</p>
-    </div>
-    <div class="plans">
-      <div class="plan">
-        <h3>بداية</h3>
-        <div class="price">299 ج<small> / شهريًا</small></div>
-        <ul><li>بوت واحد</li><li>قناة واحدة</li><li>500 محادثة شهريًا</li><li>قاعدة معرفة 50 سؤال</li></ul>
-        <a class="btn btn-outline" href="/login">ابدأ الآن</a>
-      </div>
-      <div class="plan highlight">
-        <h3>نمو</h3>
-        <div class="price">749 ج<small> / شهريًا</small></div>
-        <ul><li>5 بوتات</li><li>كل القنوات</li><li>5,000 محادثة شهريًا</li><li>تحويل لموظف وتقارير</li></ul>
-        <a class="btn btn-cta" href="/login">ابدأ الآن</a>
-      </div>
-      <div class="plan">
-        <h3>شركة</h3>
-        <div class="price">1,490 ج<small> / شهريًا</small></div>
-        <ul><li>بوتات غير محدودة</li><li>صلاحيات لكل دور</li><li>محادثات غير محدودة</li><li>دعم أولوية</li></ul>
-        <a class="btn btn-outline" href="/login">تواصل معنا</a>
-      </div>
-    </div>
-  </section>
-
   <section class="section" style="padding-top:0">
     <div class="cta-band">
       <div>
         <h2>جاهز تشغّل بوتك الأول؟</h2>
-        <p>ثلاث حسابات تجريبية جاهزة: مديرة المنصة، موظف دعم، وصاحبة متجر.</p>
+        <p>المنصة بتشتغل على الكمبيوتر والموبايل، وبتتفصل على فريقك بكل صلاحياتك.</p>
       </div>
-      <a class="btn btn-cta" href="/login">دخول التجربة</a>
+      <div class="cta-actions">
+        <a class="btn btn-cta" href="/login">دخول</a>
+        <a class="btn btn-ghost" href="tel:+201006624488">تحدث معنا</a>
+      </div>
     </div>
   </section>
 </main>

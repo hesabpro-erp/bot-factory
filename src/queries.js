@@ -55,7 +55,7 @@ export function botStats() {
     FROM bots`);
 }
 
-export function conversations({ status = '', channel = '', q = '' } = {}) {
+export function conversations({ status = '', channel = '', q = '' } = {}, limit = 30, offset = 0) {
   const where = [];
   const params = [];
   if (status) { where.push('c.status = ?'); params.push(status); }
@@ -65,7 +65,7 @@ export function conversations({ status = '', channel = '', q = '' } = {}) {
     ${where.length ? 'WHERE ' + where.join(' AND ') : ''}
     ORDER BY c.started_at DESC`, ...params);
   const matched = matchRows(rows, q, (v) => englishText(v));
-  const shown = matched.slice(0, 30);
+  const shown = matched.slice(offset, offset + limit);
   shown.total = matched.length;
   return shown;
 }
@@ -87,7 +87,7 @@ export function conversation(id) {
   return { ...c, messages: all('SELECT * FROM messages WHERE conversation_id = ? ORDER BY id', id) };
 }
 
-export function knowledge({ kind = '', q = '' } = {}) {
+export function knowledge({ kind = '', q = '' } = {}, limit = 40, offset = 0) {
   const where = [];
   const params = [];
   if (kind) { where.push('k.kind = ?'); params.push(kind); }
@@ -96,7 +96,7 @@ export function knowledge({ kind = '', q = '' } = {}) {
   // Match against what the row prints, in either language, and report the true
   // number of matches rather than the number of rows the page has room for.
   const matched = matchRows(rows, q, (v) => englishText(v));
-  const shown = matched.slice(0, 40);
+  const shown = matched.slice(offset, offset + limit);
   shown.total = matched.length;
   return shown;
 }

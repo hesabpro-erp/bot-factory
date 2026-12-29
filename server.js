@@ -286,7 +286,15 @@ async function handleRequest(req, res) {
       if (pathname === '/app/knowledge') {
         const kind = url.searchParams.get('kind') || '';
         const qq = url.searchParams.get('q') || '';
-        sendHtml(res, admin.knowledgePage({ user, rows: q.knowledge({ kind, q: qq }), stats: q.knowledgeStats(), kind, q: qq, flash: msg }));
+        let page = Math.max(1, Number(url.searchParams.get('page') || 1));
+        const pageSize = 40;
+        let fetched = q.knowledge({ kind, q: qq }, pageSize, (page - 1) * pageSize);
+        const lastPage = Math.max(1, Math.ceil((fetched.total || 0) / pageSize));
+        if (page > lastPage) {
+          page = lastPage;
+          fetched = q.knowledge({ kind, q: qq }, pageSize, (page - 1) * pageSize);
+        }
+        sendHtml(res, admin.knowledgePage({ user, rows: fetched, page, pageSize, stats: q.knowledgeStats(), kind, q: qq, flash: msg }));
         return;
       }
 
@@ -294,10 +302,17 @@ async function handleRequest(req, res) {
         const status = url.searchParams.get('status') || '';
         const qq = url.searchParams.get('q') || '';
         const id = Number(url.searchParams.get('id') || 0);
-        const rows = q.conversations({ status, q: qq });
+        let page = Math.max(1, Number(url.searchParams.get('page') || 1));
+        const pageSize = 30;
+        let rows = q.conversations({ status, q: qq }, pageSize, (page - 1) * pageSize);
+        const lastPage = Math.max(1, Math.ceil((rows.total || 0) / pageSize));
+        if (page > lastPage) {
+          page = lastPage;
+          rows = q.conversations({ status, q: qq }, pageSize, (page - 1) * pageSize);
+        }
         const threadId = id || (rows[0] ? rows[0].id : 0);
         const thread = threadId ? q.conversation(threadId) : null;
-        sendHtml(res, admin.inboxPage({ user, rows, stats: q.conversationStats(), status, q: qq, thread, flash: msg }));
+        sendHtml(res, admin.inboxPage({ user, rows, page, pageSize, stats: q.conversationStats(), status, q: qq, thread, flash: msg }));
         return;
       }
 

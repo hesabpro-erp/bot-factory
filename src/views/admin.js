@@ -143,7 +143,41 @@ export function builderPage({ user, bots, stats, selected, flows, flash, error =
   return adminShell({ user, title: 'باني البوت', active: '/app/builder', content, flash, error });
 }
 
-export function knowledgePage({ user, rows, stats, kind, q, flash }) {
+// One pager for every list: previous, next, the page and the number of pages,
+// carrying the filters and the language so page 3 of a filtered list stays filtered.
+function pager({ page = 1, pageSize = 20, total = 0, filters = {}, base = '' }) {
+  const pages = Math.max(1, Math.ceil(total / pageSize));
+  if (pages <= 1) return '';
+  const link = (target) => {
+    const qs = new URLSearchParams();
+    for (const [key, value] of Object.entries(filters)) if (value) qs.set(key, value);
+    if (target > 1) qs.set('page', String(target));
+    if (isEn()) qs.set('lang', 'en');
+    const q = qs.toString();
+    return q ? `${base}?${q}` : base;
+  };
+  const prev = page > 1
+    ? `<a class="btn btn-sm btn-outline" href="${link(page - 1)}">${isEn() ? 'Previous' : 'السابق'}</a>`
+    : `<span class="btn btn-sm btn-outline" aria-disabled="true" style="opacity:.45;pointer-events:none">${isEn() ? 'Previous' : 'السابق'}</span>`;
+  const next = page < pages
+    ? `<a class="btn btn-sm btn-outline" href="${link(page + 1)}">${isEn() ? 'Next' : 'التالي'}</a>`
+    : `<span class="btn btn-sm btn-outline" aria-disabled="true" style="opacity:.45;pointer-events:none">${isEn() ? 'Next' : 'التالي'}</span>`;
+  const label = isEn() ? `Page ${num(page)} of ${num(pages)}` : `صفحة ${num(page)} من ${num(pages)}`;
+  return `<div class="pager" style="display:flex;gap:10px;align-items:center;justify-content:center;padding:14px 0">${prev}<span class="muted">${label}</span>${next}</div>`;
+}
+
+function resultCount(rows, page = 1, pageSize = 20) {
+  // Numbers only: the card heading already names what is counted, so there is no
+  // unit word to agree with the number in Arabic.
+  const total = rows.total == null ? rows.length : rows.total;
+  const shown = rows.length;
+  if (shown >= total) return `${num(total)}`;
+  const from = (page - 1) * pageSize + 1;
+  const to = from + shown - 1;
+  return `${num(shown)} / ${num(total)} · ${num(from)}–${num(to)}`;
+}
+
+export function knowledgePage({ user, rows, stats, kind, q, flash, page = 1, pageSize = 40 }) {
   const content = `
   <div class="kpi-grid four">
     ${kpi('مدخلات', num(stats.total), `${num(stats.published)} منشور`)}
@@ -153,7 +187,7 @@ export function knowledgePage({ user, rows, stats, kind, q, flash }) {
   </div>
 
   <div class="card">
-    <div class="card-head"><h3>قاعدة المعرفة</h3><span class="muted">${esc(num(rows.total == null ? rows.length : rows.total))} نتيجة${rows.total != null && rows.length < rows.total ? esc(isEn() ? ` · showing the first ${num(rows.length)} of ${num(rows.total)}, narrow the search` : ` · بتعرض أول ${num(rows.length)} من ${num(rows.total)}، ضيّق البحث`) : ''}</span></div>
+    <div class="card-head"><h3>قاعدة المعرفة</h3><span class="muted">${esc(resultCount(rows, page, pageSize))}</span></div>
     <form class="filter-bar" method="get" action="/app/knowledge">
       <input name="q" value="${esc(q)}" placeholder="ابحث في العنوان أو المحتوى" />
       <select name="kind"><option value="">كل الأنواع</option>${['سؤال وجواب', 'مقالة', 'ملف PDF', 'جدول'].map((k) => `<option${kind === k ? ' selected' : ''}>${esc(k)}</option>`).join('')}</select>
@@ -179,12 +213,13 @@ export function knowledgePage({ user, rows, stats, kind, q, flash }) {
         </tbody>
       </table>
     </div>
+    ${pager({ page, pageSize, total: rows.total || rows.length, filters: { q, kind }, base: '/app/knowledge' })}
   </div>`;
 
   return adminShell({ user, title: 'قاعدة المعرفة', active: '/app/knowledge', content, flash });
 }
 
-export function inboxPage({ user, rows, stats, status, q, thread, flash, sent }) {
+export function inboxPage({ user, rows, stats, status, q, thread, flash, sent, page = 1, pageSize = 30 }) {
   const content = `
   <div class="kpi-grid four">
     ${kpi('محادثات', num(stats.total), 'كل القنوات')}
@@ -195,7 +230,7 @@ export function inboxPage({ user, rows, stats, status, q, thread, flash, sent })
 
   <div class="inbox-grid">
     <div class="card">
-      <div class="card-head"><h3>المحادثات</h3><span class="muted">${esc(num(rows.total == null ? rows.length : rows.total))}${rows.total != null && rows.length < rows.total ? esc(isEn() ? ` · showing the first ${num(rows.length)} of ${num(rows.total)}` : ` · بتعرض أول ${num(rows.length)} من ${num(rows.total)}`) : ''}</span></div>
+      <div class="card-head"><h3>المحادثات</h3><span class="muted">${esc(resultCount(rows, page, pageSize))}</span></div>
       <form class="filter-bar" method="get" action="/app/inbox">
         <input name="q" value="${esc(q)}" placeholder="ابحث بالاسم أو الرسالة" />
         <select name="status"><option value="">كل الحالات</option>${['مفتوح', 'محوّل لموظف', 'مغلق'].map((s) => `<option${status === s ? ' selected' : ''}>${esc(s)}</option>`).join('')}</select>
@@ -212,6 +247,7 @@ export function inboxPage({ user, rows, stats, status, q, thread, flash, sent })
           )
           .join('')}
       </div>
+      ${pager({ page, pageSize, total: rows.total || rows.length, filters: { q, status }, base: '/app/inbox' })}
     </div>
 
     <div class="card">

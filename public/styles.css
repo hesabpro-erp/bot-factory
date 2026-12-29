@@ -2990,3 +2990,26 @@ dialog.modal form {
     font-size: 13px;
   }
 }
+
+/* chart x-axis dates: one colour, dated columns, so the chart reads on its own */
+.chart-x {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 0 2px;
+}
+.chart-x span {
+  flex: 1 1 0;
+  min-width: 0;
+  text-align: center;
+  font-size: 10.5px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-width: 700px) {
+  .chart-x span:nth-child(even) {
+    visibility: hidden;
+  }
+}

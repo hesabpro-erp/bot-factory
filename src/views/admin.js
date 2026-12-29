@@ -20,10 +20,11 @@ function chart(series, { height = 300 } = {}) {
   return `<div class="chart" style="height:${height}px">
     ${series
       .map(
-        (s) => `<div class="col"><div class="val">${esc(num(s.value))}</div><div class="bar ${s.alt ? 'bar-alt' : 'bar-main'}" style="height:${Math.max(6, Math.round((s.value / max) * 100))}%" title="${esc(arDayMonth(s.day))} · ${esc(num(s.value))} محادثة"></div></div>`
+        (s) => `<div class="col"><div class="val">${esc(num(s.value))}</div><div class="bar bar-main" style="height:${Math.max(6, Math.round((s.value / max) * 100))}%" title="${esc(arDayMonth(s.day))} · ${esc(num(s.value))} محادثة"></div></div>`
       )
       .join('')}
-  </div>`;
+  </div>
+  <div class="chart-x">${series.map((s) => `<span>${esc(String(Number(String(s.day).slice(8, 10))))}</span>`).join('')}</div>`;
 }
 
 export function dashboardPage({ user, kpis, series, featured, recent, flash }) {

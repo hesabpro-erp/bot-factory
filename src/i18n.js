@@ -410,7 +410,11 @@ export const DICT = {
   "محادثات": "Conversations",
   "محادثاتي": "My conversations",
   "المحادثة": "Conversation",
-  "بوت": "Bot",
+  "بوت": {
+  "plain": "Bots",
+  "one": "bot",
+  "other": "bots"
+  },
   "بوت ·": "bot ·",
   "البوت": "Bot",
   "بوت واحد": "One bot",
@@ -612,7 +616,7 @@ export const DICT = {
   "قناة محادثة": "Conversation channel",
   "قناة": "Channel",
   "محادثة": {
-  "plain": "Conversation",
+  "plain": "Conversations",
   "one": "conversation",
   "other": "conversations"
   },

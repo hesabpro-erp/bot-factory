@@ -105,7 +105,7 @@ export function landingPage({ kpis, series, featured, channels }) {
       <div class="chart" style="height:180px">
         ${series
           .map(
-            (s) => `<div class="col"><div class="val">${esc(num(s.value))}</div><div class="bar ${s.alt ? 'bar-alt' : 'bar-main'}" style="height:${Math.max(8, s.height)}%" title="${esc(arDayMonth(s.day))}"></div></div>`
+            (s) => `<div class="col"><div class="val">${esc(num(s.value))}</div><div class="bar bar-main" style="height:${Math.max(8, s.height)}%" title="${esc(arDayMonth(s.day))}"></div></div>`
           )
           .join('')}
       </div>

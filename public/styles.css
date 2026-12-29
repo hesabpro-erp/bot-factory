@@ -3036,3 +3036,7 @@ dialog.modal form {
 
 /* The floating hero phone hung below the hero and sat on the chart panel and fourth bot card. */
 .hero-phone, .hero .phone-mock { display: none !important; }
+
+td.money, th.money, .money { white-space: nowrap; }
+
+.mini-axis { display: flex; justify-content: space-between; gap: 8px; }

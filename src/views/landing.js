@@ -1,5 +1,5 @@
 import { doc, publicNav, publicFooter, esc, icon } from './layout.js';
-import { num, arDayMonth } from '../format.js';
+import { seconds, num, arDayMonth } from '../format.js';
 
 export function landingPage({ kpis, series, featured, channels }) {
   const body = `${publicNav({ active: 'home' })}
@@ -18,7 +18,7 @@ export function landingPage({ kpis, series, featured, channels }) {
         <div class="mini-grid">
           <div class="mini-kpi"><div class="v">${num(kpis.conversations)}</div><div class="l">محادثة</div></div>
           <div class="mini-kpi"><div class="v">${num(kpis.resolvedPct)}%</div><div class="l">حل تلقائي</div></div>
-          <div class="mini-kpi"><div class="v">${num(kpis.responseSec)} ث</div><div class="l">وقت الرد</div></div>
+          <div class="mini-kpi"><div class="v">${seconds(kpis.responseSec)}</div><div class="l">وقت الرد</div></div>
         </div>
         <div class="aq-bars">
           ${series

@@ -1,5 +1,5 @@
 import { doc, esc, brandLockup, langSwitch, icon } from './layout.js';
-import { num } from '../format.js';
+import { seconds, num } from '../format.js';
 
 const DEMO = [
   { role: 'مديرة المنصة', name: 'هدى الشرقاوي', email: 'admin@botfactory.app', password: 'admin1234', note: 'لوحة التحكم كاملة' },
@@ -16,7 +16,7 @@ export function loginPage({ error = '', kpis, next = '' }) {
     <div class="stats">
       <div><b>${esc(num(kpis.conversations))}</b><span>محادثة</span></div>
       <div><b>${esc(num(kpis.resolvedPct))}%</b><span>حل تلقائي</span></div>
-      <div><b>${esc(num(kpis.responseSec))} ث</b><span>وقت الرد</span></div>
+      <div><b>${esc(seconds(kpis.responseSec))}</b><span>وقت الرد</span></div>
     </div>
     <p class="auth-side-note">${esc(num(kpis.bots))} بوت · ${esc(num(kpis.handoffs))} تحويل لموظف</p>
   </section>

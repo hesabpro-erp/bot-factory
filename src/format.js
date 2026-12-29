@@ -16,14 +16,38 @@ const nf2 = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFr
 
 const months = () => (isEn() ? MONTHS_EN : MONTHS_AR);
 const days = () => (isEn() ? DAYS_EN : DAYS_AR);
+
+// Every stored timestamp is formatted in the business timezone, never the host's.
+export const TZ = 'Africa/Cairo';
+const ZONE_FMT = new Intl.DateTimeFormat('en-GB', {
+  timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit',
+  hour: '2-digit', minute: '2-digit', hourCycle: 'h23', weekday: 'short',
+});
+const WEEKDAY = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+export function zoneParts(input) {
+  if (typeof input === 'string') {
+    const m = input.match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?/);
+    const hasZone = /[zZ]$|[+-]\d{2}:?\d{2}$/.test(input);
+    if (m && !hasZone) {
+      const wd = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])).getUTCDay();
+      return { y: +m[1], m: +m[2], d: +m[3], h: +(m[4] || 0), min: +(m[5] || 0), wd };
+    }
+  }
+  const d = input instanceof Date ? input : new Date(input);
+  if (Number.isNaN(d.getTime())) return null;
+  const p = {};
+  for (const part of ZONE_FMT.formatToParts(d)) if (part.type !== 'literal') p[part.type] = part.value;
+  return { y: Number(p.year), m: Number(p.month), d: Number(p.day), h: Number(p.hour), min: Number(p.minute), wd: WEEKDAY[p.weekday] };
+}
+
 const currency = () => (isEn() ? 'EGP' : 'ج.م');
 
 export function money(value, cur) {
-  return `${nf.format(Number(value || 0))} ${cur || currency()}`;
+  return `${nf.format(Number(value || 0))}\u00A0${cur || currency()}`;
 }
 
 export function money2(value, cur) {
-  return `${nf2.format(Number(value || 0))} ${cur || currency()}`;
+  return `${nf2.format(Number(value || 0))}\u00A0${cur || currency()}`;
 }
 
 export function num(value) {
@@ -43,24 +67,24 @@ export function isoDate(date) {
 }
 
 export function arDate(input) {
-  const d = new Date(input);
-  return `${d.getDate()} ${months()[d.getMonth()]} ${d.getFullYear()}`;
+  const z = zoneParts(input);
+  return z ? `${z.d} ${months()[z.m - 1]} ${z.y}` : '—';
 }
 
 export function arShortDate(input) {
-  const d = new Date(input);
-  return `${d.getDate()} ${months()[d.getMonth()]}`;
+  const z = zoneParts(input);
+  return z ? `${z.d} ${months()[z.m - 1]}` : '—';
 }
 
 export function arDay(input) {
-  return days()[new Date(input).getDay()];
+  const z = zoneParts(input);
+  return z ? days()[z.wd] : '';
 }
 
 export function arDateTime(input) {
-  const d = new Date(input);
-  const hh = String(d.getHours()).padStart(2, '0');
-  const mm = String(d.getMinutes()).padStart(2, '0');
-  return `${arShortDate(d)} · ${hh}:${mm}`;
+  const z = zoneParts(input);
+  if (!z) return '—';
+  return `${arShortDate(input)} · ${String(z.h).padStart(2, '0')}:${String(z.min).padStart(2, '0')}`;
 }
 
 export function daysAgo(n) {
@@ -103,4 +127,9 @@ export function arClock(time) {
 
 export function ageFromYear(year) {
   return new Date().getFullYear() - Number(year);
+}
+
+export function seconds(value) {
+  const n = Number(value || 0);
+  return isEn() ? `${n}s` : `${n} ث`;
 }

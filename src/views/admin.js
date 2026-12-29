@@ -1,5 +1,6 @@
 import { adminShell, esc, icon } from './layout.js';
 import { money, num, arDate, arWeekday, arDayMonth, todayIso, arClock } from '../format.js';
+import { isEn } from '../i18n.js';
 
 const GREEN = ['يعمل', 'متصل', 'مغلق', 'مدفوع', 'منشور', 'نشط', 'إيجابي'];
 const AMBER = ['مفتوح', 'مستحق', 'مسودة', 'يحتاج ربط', 'محايد', 'محوّل لموظف'];
@@ -17,14 +18,16 @@ function kpi(label, value, hint = '') {
 
 function chart(series, { height = 300 } = {}) {
   const max = Math.max(...series.map((s) => s.value), 1);
+  const marks = [0, Math.floor((series.length - 1) / 2), series.length - 1];
   return `<div class="chart" style="height:${height}px">
     ${series
       .map(
-        (s) => `<div class="col"><div class="val">${esc(num(s.value))}</div><div class="bar bar-main" style="height:${Math.max(6, Math.round((s.value / max) * 100))}%" title="${esc(arDayMonth(s.day))} · ${esc(num(s.value))} محادثة"></div></div>`
+        (s) => `<div class="col"><div class="bar bar-main" style="height:${Math.max(6, Math.round((s.value / max) * 100))}%" title="${esc(arDayMonth(s.day))} · ${esc(num(s.value))} محادثة"></div></div>`
       )
       .join('')}
   </div>
-  <div class="chart-x">${series.map((s) => `<span>${esc(String(Number(String(s.day).slice(8, 10))))}</span>`).join('')}</div>`;
+  <div class="chart-x mini-axis">${marks.map((i) => `<span>${esc(arDayMonth(series[i].day))}</span>`).join('')}</div>
+  <div class="ch-legend"><span><i class="ch-swatch ch-a"></i> محادثات</span></div>`;
 }
 
 export function dashboardPage({ user, kpis, series, featured, recent, flash }) {
@@ -36,7 +39,7 @@ export function dashboardPage({ user, kpis, series, featured, recent, flash }) {
   </div>
 
   <div class="card">
-    <div class="card-head"><h3>الأداء خلال 14 يوم</h3><span class="muted">${esc(num(series.reduce((a, s) => a + s.value, 0)))} محادثة</span></div>
+    <div class="card-head"><h3>الأداء خلال 14 يوم</h3><span class="muted">${esc(num(series.reduce((a, s) => a + s.value, 0)))} ${isEn() ? 'conversations in the period' : 'محادثة في الفترة'}</span></div>
     ${chart(series)}
   </div>
 
@@ -426,7 +429,7 @@ export function billingPage({ user, rows, stats, kpis, flash }) {
               <td class="cell-strong">${esc(i.ref)}</td>
               <td>${esc(i.company)}</td>
               <td class="cell-muted">${esc(i.plan)}</td>
-              <td class="cell-strong">${esc(money(i.amount))}</td>
+              <td class="money cell-strong">${esc(money(i.amount))}</td>
               <td class="cell-muted">${esc(arDate(i.due_day))}</td>
               <td class="cell-muted">${i.paid_day ? esc(arDate(i.paid_day)) : '—'}</td>
               <td>${chip(i.status)}</td>

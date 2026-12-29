@@ -1,6 +1,7 @@
 import { adminShell, esc, icon } from './layout.js';
 import { money, num, arDate, arWeekday, arDayMonth, todayIso, arClock } from '../format.js';
 import { isEn } from '../i18n.js';
+import { unit } from '../plural.js';
 
 const GREEN = ['يعمل', 'متصل', 'مغلق', 'مدفوع', 'منشور', 'نشط', 'إيجابي'];
 const AMBER = ['مفتوح', 'مستحق', 'مسودة', 'يحتاج ربط', 'محايد', 'محوّل لموظف'];
@@ -167,14 +168,16 @@ function pager({ page = 1, pageSize = 20, total = 0, filters = {}, base = '' }) 
 }
 
 function resultCount(rows, page = 1, pageSize = 20) {
-  // Numbers only: the card heading already names what is counted, so there is no
-  // unit word to agree with the number in Arabic.
   const total = rows.total == null ? rows.length : rows.total;
   const shown = rows.length;
-  if (shown >= total) return `${num(total)}`;
-  const from = (page - 1) * pageSize + 1;
-  const to = from + shown - 1;
-  return `${num(shown)} / ${num(total)} · ${num(from)}–${num(to)}`;
+  return isEn() ? `showing ${num(shown)} of ${num(total)}` : `بتعرض ${num(shown)} من ${num(total)}`;
+}
+
+function totalTitle(rows, forms) {
+  const total = rows.total == null ? rows.length : rows.total;
+  const word = unit(total, { ...forms, english: isEn() });
+  // The dual already means two, so it stands on its own in Arabic.
+  return total === 2 && !isEn() ? word : `${num(total)} ${word}`;
 }
 
 export function knowledgePage({ user, rows, stats, kind, q, flash, page = 1, pageSize = 40 }) {
@@ -187,7 +190,7 @@ export function knowledgePage({ user, rows, stats, kind, q, flash, page = 1, pag
   </div>
 
   <div class="card">
-    <div class="card-head"><h3>قاعدة المعرفة</h3><span class="muted">${esc(resultCount(rows, page, pageSize))}</span></div>
+    <div class="card-head"><h3>قاعدة المعرفة · ${esc(totalTitle(rows, { one: 'مقال', two: 'مقالان', few: 'مقالات', many: 'مقال', enOne: 'article', enMany: 'articles' }))}</h3><span class="muted">${esc(resultCount(rows, page, pageSize))}</span></div>
     <form class="filter-bar" method="get" action="/app/knowledge">
       <input name="q" value="${esc(q)}" placeholder="ابحث في العنوان أو المحتوى" />
       <select name="kind"><option value="">كل الأنواع</option>${['سؤال وجواب', 'مقالة', 'ملف PDF', 'جدول'].map((k) => `<option${kind === k ? ' selected' : ''}>${esc(k)}</option>`).join('')}</select>
@@ -230,7 +233,7 @@ export function inboxPage({ user, rows, stats, status, q, thread, flash, sent, p
 
   <div class="inbox-grid">
     <div class="card">
-      <div class="card-head"><h3>المحادثات</h3><span class="muted">${esc(resultCount(rows, page, pageSize))}</span></div>
+      <div class="card-head"><h3>المحادثات · ${esc(totalTitle(rows, { one: 'محادثة', two: 'محادثتان', few: 'محادثات', many: 'محادثة', enOne: 'conversation', enMany: 'conversations' }))}</h3><span class="muted">${esc(resultCount(rows, page, pageSize))}</span></div>
       <form class="filter-bar" method="get" action="/app/inbox">
         <input name="q" value="${esc(q)}" placeholder="ابحث بالاسم أو الرسالة" />
         <select name="status"><option value="">كل الحالات</option>${['مفتوح', 'محوّل لموظف', 'مغلق'].map((s) => `<option${status === s ? ' selected' : ''}>${esc(s)}</option>`).join('')}</select>

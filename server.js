@@ -10,6 +10,7 @@ import * as q from './src/queries.js';
 import { landingPage } from './src/views/landing.js';
 import { loginPage } from './src/views/login.js';
 import * as admin from './src/views/admin.js';
+import { getLang } from './src/i18n.js';
 import { agentAppPage, clientAppPage } from './src/views/mobile.js';
 import { todayIso } from './src/format.js';
 
@@ -61,31 +62,36 @@ const redirect = (res, loc, headers = {}) => {
   res.end();
 };
 
-function notFoundPage() {
-  return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8" />
+function errorShell(status, mark) {
+  const en = getLang() === 'en';
+  const dir = en ? 'ltr' : 'rtl';
+  const title = status === 404 ? (en ? 'Page not found' : 'الصفحة غير موجودة') : (en ? 'Something went wrong' : 'خطأ غير متوقع');
+  const body = status === 404
+    ? (en ? 'This link does not exist or has moved. Start again from the home page.' : 'الرابط ده مش موجود أو اتنقل. ارجع للرئيسية وابدأ من هناك.')
+    : (en ? 'That did not go through. Try again, and contact support if it keeps happening.' : 'العملية ما تمتش. جرّب تاني، ولو المشكلة كررت كلّم الدعم.');
+  return `<!doctype html><html lang="${en ? 'en' : 'ar'}" dir="${dir}"><head><meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>الصفحة غير موجودة</title>
-<style>body{font-family:system-ui,-apple-system,'Segoe UI',sans-serif;background:#f6f8fc;color:#0f172a;display:grid;place-items:center;min-height:100vh;margin:0}
-.box{background:#fff;border:1px solid #e3e9f1;border-radius:16px;padding:28px 32px;max-width:440px;text-align:center;box-shadow:0 18px 40px rgba(15,23,42,.08)}
+<title>${title}</title>
+<style>body{font-family:system-ui,-apple-system,'Segoe UI',sans-serif;background:#f6f8fc;color:#0f172a;display:grid;place-items:center;min-height:100vh;margin:0;padding:24px}
+.box{background:#fff;border:1px solid #e3e9f1;border-radius:16px;padding:28px 32px;max-width:460px;text-align:center;box-shadow:0 18px 40px rgba(15,23,42,.08)}
+.mark{display:flex;justify-content:center;margin-bottom:14px}
 h1{font-size:20px;margin:0 0 8px}p{margin:0;color:#475569;line-height:1.7;font-size:14px}
 a{display:inline-block;margin-top:18px;color:#0f766e;font-weight:600;text-decoration:none}</style></head>
-<body><div class="box"><h1>الصفحة غير موجودة</h1>
-<p>الرابط ده مش موجود أو اتنقل. ارجع للرئيسية وابدأ من هناك.</p>
-<a href="/">رجوع للرئيسية</a></div></body></html>`;
+<body><div class="box"><div class="mark">${mark}</div><h1>${title}</h1>
+<p>${body}</p>
+<a href="/">${en ? 'Back to home' : 'رجوع للرئيسية'}</a></div></body></html>`;
+}
+
+const ERROR_MARK = `<svg width="44" height="44" viewBox="0 0 40 40" role="img" aria-label="Bot Factory"><rect width="40" height="40" rx="11" fill="#0b4f47"/><rect x="10" y="15" width="20" height="15" rx="4.5" fill="none" stroke="#ffffff" stroke-width="2.4"/><path d="M20 15v-3.6" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round"/><circle cx="20" cy="10" r="2" fill="#ffffff"/><circle cx="15.5" cy="21.5" r="1.5" fill="#ffffff"/><circle cx="24.5" cy="21.5" r="1.5" fill="#ffffff"/><path d="M16.5 26h7" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"/></svg>`;
+
+function notFoundPage() {
+  return errorShell(404, ERROR_MARK);
 }
 
 function errorPage() {
-  return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>خطأ غير متوقع</title>
-<style>body{font-family:system-ui,-apple-system,'Segoe UI',sans-serif;background:#f6f8fc;color:#0f172a;display:grid;place-items:center;min-height:100vh;margin:0}
-.box{background:#fff;border:1px solid #e3e9f1;border-radius:16px;padding:28px 32px;max-width:460px;text-align:center;box-shadow:0 18px 40px rgba(15,23,42,.08)}
-h1{font-size:20px;margin:0 0 8px}p{margin:0;color:#475569;line-height:1.7;font-size:14px}
-a{display:inline-block;margin-top:18px;color:#0f766e;font-weight:600;text-decoration:none}</style></head>
-<body><div class="box"><h1>حصل خطأ غير متوقع</h1>
-<p>العملية ما تمتش. جرّب تاني، ولو المشكلة كررت كلّم الدعم.</p>
-<a href="/">رجوع للرئيسية</a></div></body></html>`;
+  return errorShell(500, ERROR_MARK);
 }
+
 
 const sendHtml = (res, html, status = 200) => {
   const headers = { 'Content-Type': 'text/html; charset=utf-8' };
@@ -127,7 +133,8 @@ const settings = () => ({
 
 async function handleRequest(req, res) {
   const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
-  const pathname = decodeURIComponent(url.pathname);
+  let pathname;
+  try { pathname = decodeURIComponent(url.pathname); } catch { pathname = url.pathname; }
   const msg = url.searchParams.get('msg') || '';
   const err = url.searchParams.get('err') || '';
 

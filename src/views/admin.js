@@ -153,7 +153,7 @@ export function knowledgePage({ user, rows, stats, kind, q, flash }) {
   </div>
 
   <div class="card">
-    <div class="card-head"><h3>قاعدة المعرفة</h3><span class="muted">${esc(num(rows.length))} نتيجة</span></div>
+    <div class="card-head"><h3>قاعدة المعرفة</h3><span class="muted">${esc(num(rows.total == null ? rows.length : rows.total))} نتيجة${rows.total != null && rows.length < rows.total ? esc(isEn() ? ` · showing the first ${num(rows.length)} of ${num(rows.total)}, narrow the search` : ` · بتعرض أول ${num(rows.length)} من ${num(rows.total)}، ضيّق البحث`) : ''}</span></div>
     <form class="filter-bar" method="get" action="/app/knowledge">
       <input name="q" value="${esc(q)}" placeholder="ابحث في العنوان أو المحتوى" />
       <select name="kind"><option value="">كل الأنواع</option>${['سؤال وجواب', 'مقالة', 'ملف PDF', 'جدول'].map((k) => `<option${kind === k ? ' selected' : ''}>${esc(k)}</option>`).join('')}</select>
@@ -195,7 +195,7 @@ export function inboxPage({ user, rows, stats, status, q, thread, flash, sent })
 
   <div class="inbox-grid">
     <div class="card">
-      <div class="card-head"><h3>المحادثات</h3><span class="muted">${esc(num(rows.length))}</span></div>
+      <div class="card-head"><h3>المحادثات</h3><span class="muted">${esc(num(rows.total == null ? rows.length : rows.total))}${rows.total != null && rows.length < rows.total ? esc(isEn() ? ` · showing the first ${num(rows.length)} of ${num(rows.total)}` : ` · بتعرض أول ${num(rows.length)} من ${num(rows.total)}`) : ''}</span></div>
       <form class="filter-bar" method="get" action="/app/inbox">
         <input name="q" value="${esc(q)}" placeholder="ابحث بالاسم أو الرسالة" />
         <select name="status"><option value="">كل الحالات</option>${['مفتوح', 'محوّل لموظف', 'مغلق'].map((s) => `<option${status === s ? ' selected' : ''}>${esc(s)}</option>`).join('')}</select>

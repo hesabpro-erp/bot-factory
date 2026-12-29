@@ -1,3 +1,5 @@
+import { matchRows } from './match.js';
+import { englishText } from './i18n.js';
 import { all, one, run } from './db.js';
 import { isoDate, arWeekday, money, num, todayIso } from './format.js';
 
@@ -58,11 +60,14 @@ export function conversations({ status = '', channel = '', q = '' } = {}) {
   const params = [];
   if (status) { where.push('c.status = ?'); params.push(status); }
   if (channel) { where.push('c.channel = ?'); params.push(channel); }
-  if (q) { where.push('(c.customer_name LIKE ? OR c.last_message LIKE ?)'); params.push(`%${q}%`, `%${q}%`); }
-  return all(`SELECT c.*, b.name AS bot_name, a.name AS agent_name
+  const rows = all(`SELECT c.*, b.name AS bot_name, a.name AS agent_name
     FROM conversations c JOIN bots b ON b.id = c.bot_id LEFT JOIN agents a ON a.id = c.agent_id
     ${where.length ? 'WHERE ' + where.join(' AND ') : ''}
-    ORDER BY c.started_at DESC LIMIT 30`, ...params);
+    ORDER BY c.started_at DESC`, ...params);
+  const matched = matchRows(rows, q, (v) => englishText(v));
+  const shown = matched.slice(0, 30);
+  shown.total = matched.length;
+  return shown;
 }
 
 export function conversationStats() {
@@ -86,9 +91,14 @@ export function knowledge({ kind = '', q = '' } = {}) {
   const where = [];
   const params = [];
   if (kind) { where.push('k.kind = ?'); params.push(kind); }
-  if (q) { where.push('(k.title LIKE ? OR k.content LIKE ?)'); params.push(`%${q}%`, `%${q}%`); }
-  return all(`SELECT k.*, b.name AS bot_name FROM knowledge k JOIN bots b ON b.id = k.bot_id
-    ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY k.hits DESC LIMIT 40`, ...params);
+  const rows = all(`SELECT k.*, b.name AS bot_name FROM knowledge k JOIN bots b ON b.id = k.bot_id
+    ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY k.hits DESC`, ...params);
+  // Match against what the row prints, in either language, and report the true
+  // number of matches rather than the number of rows the page has room for.
+  const matched = matchRows(rows, q, (v) => englishText(v));
+  const shown = matched.slice(0, 40);
+  shown.total = matched.length;
+  return shown;
 }
 
 export function knowledgeStats() {

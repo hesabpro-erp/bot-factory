@@ -71,7 +71,7 @@ export function agentAppPage({ user, portal, act = '', flash = '', error = '' })
       <div class="m-row"><span>في الانتظار</span><span>${esc(num(portal.queue.length))}</span></div>
       <div class="m-row"><span>محادثاتي</span><span>${esc(num(portal.mine.length))}</span></div>
       <div class="m-row"><span>تم حلها</span><span>${esc(num(portal.resolved))}</span></div>
-      <div class="m-row"><span>${esc(shiftLabel(portal.agent.shift))}</span><span>${esc(portal.agent.shift === 'ليلي' ? '12:00 – 8:00' : portal.agent.shift === 'مسائي' ? '4:00 – 12:00' : '8:00 – 4:00')}</span></div>
+      <div class="m-row"><span>${esc(shiftLabel(portal.agent.shift))}</span><span class="ltr" dir="ltr">${esc(portal.agent.shift === 'ليلي' ? '12:00 – 8:00' : portal.agent.shift === 'مسائي' ? '4:00 – 12:00' : '8:00 – 4:00')}</span></div>
       <a class="btn btn-cta m-btn" href="/m/agent?act=reply">رد على محادثة</a>
       <a class="btn btn-outline m-btn" href="/m/agent?act=mine">محادثاتي</a>
       <div class="m-title">آخر المحادثات</div>

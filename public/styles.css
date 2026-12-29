@@ -3025,3 +3025,12 @@ dialog.modal form {
   white-space: nowrap;
   text-align: end;
 }
+
+/* A range of numbers ("8:00 – 4:00") is one left-to-right run in both
+   directions. Without the isolate, bidi in an RTL paragraph reorders the two
+   ends and a morning shift reads as 4:00 to 8:00. */
+.ltr,
+[dir="ltr"] {
+  direction: ltr;
+  unicode-bidi: isolate;
+}

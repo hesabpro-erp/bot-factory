@@ -1895,11 +1895,10 @@ h4 {
       rgba(7, 50, 46, 0.88) 26%,
       rgba(13, 58, 96, 0.66) 58%,
       rgba(23, 78, 143, 0.46) 100%
-    ),
-    url('/img/hero-clinic.jpg');
-  background-size: cover, cover;
-  background-position: center, center 22%;
-  background-repeat: no-repeat, no-repeat;
+    );
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
 }
 
 .hero-copy h1 {
@@ -2054,11 +2053,10 @@ h4 {
 
 /* ---- auth side photo ---- */
 .auth-side.has-photo {
-  background-image: linear-gradient(200deg, rgba(9, 74, 67, 0.94), rgba(23, 78, 143, 0.9)),
-    url('/img/clinic-consult.jpg');
-  background-size: cover, cover;
-  background-position: center, center 28%;
-  background-repeat: no-repeat, no-repeat;
+  background-image: linear-gradient(200deg, rgba(27, 11, 58, 0.97), rgba(76, 29, 149, 0.94));
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
 }
 
 /* ---- type + spacing polish ---- */
@@ -2291,11 +2289,9 @@ body { color: var(--ink-900); background: var(--bg); }
 .btn-outline:hover { background: var(--v50); }
 
 .hero {
-  background-image:
-    linear-gradient(280deg, rgba(15, 9, 28, 0.98) 0%, rgba(27, 11, 58, 0.95) 45%, rgba(76, 29, 149, 0.9) 100%),
-    url('/img/hero-bot.jpg');
-  background-size: cover, cover;
-  background-position: center, center 40%;
+  background-image: linear-gradient(280deg, rgba(15, 9, 28, 0.98) 0%, rgba(27, 11, 58, 0.95) 45%, rgba(76, 29, 149, 0.9) 100%);
+  background-size: cover;
+  background-position: center;
 }
 .hero h1 { color: #fff; }
 .hero p { color: rgba(255,255,255,0.82); }
@@ -2448,11 +2444,9 @@ body { color: var(--ink-900); background: var(--bg); }
 }
 
 .auth-side.has-photo {
-  background-image:
-    linear-gradient(170deg, rgba(27, 11, 58, 0.96) 0%, rgba(76, 29, 149, 0.9) 60%, rgba(124, 58, 237, 0.85) 100%),
-    url('/img/hero-bot.jpg');
-  background-size: cover, cover;
-  background-position: center, center;
+  background-image: linear-gradient(170deg, rgba(27, 11, 58, 0.96) 0%, rgba(76, 29, 149, 0.9) 60%, rgba(124, 58, 237, 0.85) 100%);
+  background-size: cover;
+  background-position: center;
 }
 /* ============================================================
    Brand lockup, language switch, CRUD, responsive shell
@@ -3012,4 +3006,22 @@ dialog.modal form {
   .chart-x span:nth-child(even) {
     visibility: hidden;
   }
+}
+
+/* recent activity: name truncates, metric and action keep their space */
+.activity-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 12px;
+  align-items: center;
+}
+.activity-row .name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.activity-row .qty {
+  white-space: nowrap;
+  text-align: end;
 }

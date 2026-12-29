@@ -93,7 +93,9 @@ export function arWeekday(iso) {
 
 // 18:00 -> "6 م" / "6 PM"
 export function arClock(time) {
-  const [h, mm] = String(time).split(':').map(Number);
+  const raw = String(time);
+  const src = raw.includes('T') ? raw.slice(11, 16) : raw;
+  const [h, mm] = src.split(':').map(Number);
   const suffix = h < 12 ? (isEn() ? 'AM' : 'ص') : (isEn() ? 'PM' : 'م');
   const hour = h % 12 === 0 ? 12 : h % 12;
   return mm === 0 ? `${hour} ${suffix}` : `${hour}:${String(mm).padStart(2, '0')} ${suffix}`;

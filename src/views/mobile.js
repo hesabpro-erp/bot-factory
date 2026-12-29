@@ -30,6 +30,15 @@ const TABS = (active, home) => [
   { href: home, icon: icon('user', 23), label: 'حسابي', on: false },
 ];
 
+// The shift column stores a bare adjective; a label needs the noun to read as a phrase.
+function shiftLabel(value) {
+  const v = String(value || '').trim();
+  if (v === 'صباحي') return 'الوردية الصباحية';
+  if (v === 'مسائي') return 'الوردية المسائية';
+  if (v === 'ليلي') return 'الوردية الليلية';
+  return `الوردية ${v}`;
+}
+
 export function agentAppPage({ user, portal, act = '', flash = '', error = '' }) {
   const note = flash
     ? `<div class="alert alert-ok" style="margin:0">${esc(flash)}</div>`
@@ -61,8 +70,8 @@ export function agentAppPage({ user, portal, act = '', flash = '', error = '' })
       <div class="m-title">النهارده</div>
       <div class="m-row"><span>في الانتظار</span><span>${esc(num(portal.queue.length))}</span></div>
       <div class="m-row"><span>محادثاتي</span><span>${esc(num(portal.mine.length))}</span></div>
-      <div class="m-row"><span>حليتها</span><span>${esc(num(portal.resolved))}</span></div>
-      <div class="m-row"><span>الوردية</span><span>${esc(portal.agent.shift)}</span></div>
+      <div class="m-row"><span>تم حلها</span><span>${esc(num(portal.resolved))}</span></div>
+      <div class="m-row"><span>${esc(shiftLabel(portal.agent.shift))}</span><span>${esc(portal.agent.shift === 'ليلي' ? '12:00 – 8:00' : portal.agent.shift === 'مسائي' ? '4:00 – 12:00' : '8:00 – 4:00')}</span></div>
       <a class="btn btn-cta m-btn" href="/m/agent?act=reply">رد على محادثة</a>
       <a class="btn btn-outline m-btn" href="/m/agent?act=mine">محادثاتي</a>
       <div class="m-title">آخر المحادثات</div>

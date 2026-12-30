@@ -514,7 +514,7 @@ export function adminPage({ user, settings, users, flash, error = '' }) {
   </div>
 
   <div class="card">
-    <div class="card-head"><h3>حسابات الدخول</h3><span class="muted">${esc(num(users.length))} حساب</span></div>
+    <div class="card-head"><h3>حسابات الدخول</h3><span class="muted">${esc(totalTitle({ length: users.length }, { one: 'حساب', two: 'حسابان', few: 'حسابات', many: 'حساب', enOne: 'account', enMany: 'accounts' }))}</span></div>
     <div class="table-wrap">
       <table class="data">
         <thead><tr><th>الاسم</th><th>البريد</th><th>الدور</th><th></th></tr></thead>
